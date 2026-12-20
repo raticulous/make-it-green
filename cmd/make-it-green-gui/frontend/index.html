@@ -177,6 +177,20 @@
     color: var(--green); text-decoration: underline; text-underline-offset: 2px;
   }
   .inline-link:disabled { color: var(--muted); cursor: default; }
+  .check-btn {
+    appearance: none; flex: none; cursor: pointer; border-radius: 999px; font: inherit; font-size: 12.5px; font-weight: 600;
+    height: 30px; padding: 0 12px; white-space: nowrap; color: var(--text); background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--line); transition: background .15s;
+  }
+  .check-btn:hover { background: var(--grey-soft); }
+  .check-btn:disabled { opacity: .6; cursor: default; }
+  .perms { gap: 10px; }
+  .perms:empty { display: none; }
+  .perm { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; line-height: 1.4; }
+  .perm-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; margin-top: 4px; background: var(--danger); }
+  .perm.ok .perm-dot { background: var(--green); }
+  .perm-name { display: block; font-weight: 600; color: var(--text); }
+  .perm-detail { color: var(--muted); }
 
   dialog {
     margin: auto; width: min(320px, calc(100% - 32px)); padding: 20px; border: 1px solid var(--line); border-radius: 14px;
@@ -348,6 +362,19 @@
       </label>
     </div>
   </section>
+  <section>
+    <h2>Permissions</h2>
+    <div class="card">
+      <div class="row">
+        <span class="label">Required permissions
+          <span class="hint">Needed to move the mouse and keep your status green.</span>
+        </span>
+        <button type="button" class="check-btn" id="checkPermissions">Check permissions</button>
+      </div>
+      <div class="row stack perms" id="permissionResults" role="status" aria-live="polite"></div>
+    </div>
+    <p class="error" id="permissionError" role="alert"></p>
+  </section>
 
   </div>
 </main>
@@ -470,7 +497,51 @@
   });
 
   const showUpdateStatus = async () => { try { $("updateStatus").textContent = await App().UpdateStatus(); } catch {} };
-  $("openSettings").addEventListener("click", () => { $("app").dataset.view = "settings"; showUpdateStatus(); });
+  $("openSettings").addEventListener("click", () => {
+    $("app").dataset.view = "settings";
+    showUpdateStatus();
+    checkPermissions(false);
+  });
+
+  function renderPermissions(checks) {
+    const box = $("permissionResults");
+    box.replaceChildren();
+    for (const c of checks) {
+      const item = document.createElement("div");
+      item.className = "perm" + (c.ok ? " ok" : "");
+      const dot = document.createElement("span");
+      dot.className = "perm-dot";
+      dot.setAttribute("aria-hidden", "true");
+      const text = document.createElement("span");
+      const name = document.createElement("span");
+      name.className = "perm-name";
+      name.textContent = c.name + (c.ok ? " — OK" : " — needs setup");
+      const detail = document.createElement("span");
+      detail.className = "perm-detail";
+      detail.textContent = c.detail;
+      text.append(name, detail);
+      item.append(dot, text);
+      box.append(item);
+    }
+  }
+
+  async function checkPermissions(prompt) {
+    const btn = $("checkPermissions");
+    btn.disabled = true;
+    btn.textContent = "Checking…";
+    $("permissionError").textContent = "";
+    try {
+      let checks = await App().CheckPermissions();
+      if (prompt) {
+        for (const c of checks) if (!c.ok) await App().RequestPermission(c.key);
+        checks = await App().CheckPermissions();
+      }
+      renderPermissions(checks);
+    } catch (e) { $("permissionError").textContent = String(e); }
+    btn.disabled = false;
+    btn.textContent = "Check permissions";
+  }
+  $("checkPermissions").addEventListener("click", () => checkPermissions(true));
 
   function askUpdate(tag) {
     $("updateTag").textContent = tag;
