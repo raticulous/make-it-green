@@ -157,7 +157,7 @@ Build requirements:
 ## Releases
 
 Push a `v*` tag. `.github/workflows/release.yml` then builds all three systems and publishes a GitHub release.
-The macOS app is ad-hoc signed only.
+The macOS app is ad-hoc signed only, with its code requirement pinned to the bundle identifier so the Accessibility grant survives updates.
 
 ```sh
 git tag -a v0.4.1 -m v0.4.1 && git push origin v0.4.1

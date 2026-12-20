@@ -43,8 +43,12 @@ jobs:
           lipo -create -output out/make-it-green out/cli-arm64 out/cli-amd64 && rm out/cli-*
           (cd cmd/make-it-green-gui && wails build -skipbindings -trimpath -ldflags "-X main.version=${{ github.ref_name }}" -platform darwin/universal)
           cp -R cmd/make-it-green-gui/build/bin/*.app out/
-          # ad-hoc sign: an unsealed bundle shows "is damaged" on download. Developer ID + notarize removes the Gatekeeper prompt.
-          codesign --force --deep -s - out/*.app out/make-it-green
+          # ad-hoc sign with a stable identifier requirement so Accessibility survives updates;
+          # an unsealed bundle shows "is damaged" on download. Developer ID + notarize removes the Gatekeeper prompt.
+          codesign --force --deep --sign - --identifier com.wails.make-it-green \
+            --requirements '=designated => identifier "com.wails.make-it-green"' out/*.app
+          codesign --force --sign - --identifier make-it-green \
+            --requirements '=designated => identifier "make-it-green"' out/make-it-green
           (cd out && zip -qry ../make-it-green-${{ matrix.name }}.zip .)
 
       - name: Windows
